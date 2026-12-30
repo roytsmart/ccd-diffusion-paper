@@ -75,8 +75,10 @@ The first part is the field-free layer, which the charge of a slice
 crosses only if $t < t_c$, where $t_c = z_f / D$ is the fractional
 thickness of the layer.
 Charge created there diffuses until it reaches the edge of the depletion
-region, which collects it, while the back surface reflects it
-\cite{Pavlov1999}.
+region, which collects it, while the back surface reflects it.
+This is the model of Pavlov and Nousek \cite{Pavlov1999} with no
+recombination, either in the layer or at the back surface, and in that
+limit the profile of the cloud along one axis has a closed form.
 In a layer $z_f$ thick, the fraction of the charge created a fraction
 $t / t_c$ of the way across it that arrives at an offset less than $y$
 along one axis is
@@ -85,8 +87,9 @@ along one axis is
         \frac{\sinh (\pi y / 2 z_f)}{\cos (\pi t / 2 t_c)}
     \right],
 \end{equation}
-whose variance falls from $z_f^2$ at the back surface to zero at the
-depletion region as $z_f^2 [1 - (t / t_c)^2]$.
+whose variance, as Pavlov and Nousek found in this limit, falls from
+$z_f^2$ at the back surface to zero at the depletion region as
+$z_f^2 [1 - (t / t_c)^2]$.
 The cloud is not a Gaussian: it falls off exponentially, as
 $e^{-\pi |y| / 2 z_f}$, and near the depletion region, where most of the
 charge is collected at once but some wanders back toward the back surface
@@ -113,11 +116,14 @@ The variance of the cloud is then
 \end{equation}
 where the first term applies only for $t < t_c$.
 Equation~\ref{eq:slab} convolved with the Gaussian has no closed form, so
-we evaluate the cloud as the mixture of eight Gaussians of the
-\texttt{optika} package \cite{optika}, whose variances scale as
-$\sigma_\text{max}^2$ and to each of which we add $\sigma_d^2 \, g(t)$;
-at a single depth it reproduces Equation~\ref{eq:slab} to about a part in
-a thousand of the charge.
+we evaluate the cloud as the mixture of \numMixture\ Gaussians of the
+\texttt{optika} package \cite{optika}, whose weights depend on $t / t_c$,
+whose variances scale as $\sigma_\text{max}^2$, and to each of which we
+add $\sigma_d^2 \, g(t)$.
+At a single depth its cumulative profile along one axis differs from
+Equation~\ref{eq:slab} by at most \mixtureError\% of the charge out to
+$t / t_c = \mixtureDepth$, and by a few tenths of a percent closer to the
+depletion region, where the core of the cloud is narrowest.
 We work in fractional depth because we observe the length of a track in
 slices rather than the thickness of the sensor in microns, and the uniform
 spread along the tilted centerline within a slice is approximated by
@@ -130,9 +136,12 @@ a Gaussian whose variance is
     \sigma^2(t) = \sigma_\text{max}^2 \left( 1 - \frac{t}{t_c} \right)
     + \sigma_d^2 \, g(t),
 \end{equation}
-the depth dependence of the model of Janesick \cite{Janesick2001}, a random
-walk to an absorbing plane at $z_f$ with no reflecting back surface, with
+the depth dependence of the model of Janesick \cite{Janesick2001}, with
 the same parameters searched on the same grids.
+Its first term is that of Equation~\ref{eq:width} divided by $1 + t / t_c$,
+so the two agree at the back surface and at the depletion region, and
+between them the first term of the Gaussian is smaller, down to half that
+of the slab just short of $t_c$.
 
 The three parameters are not fit alike.
 $t_c$ and $\sigma_\text{max}$ describe the field-free layer, whose

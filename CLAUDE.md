@@ -14,8 +14,7 @@ particle tracks. Calling `ccd_diffusion.pdf()` produces `ccd-diffusion.pdf`.
 This is one package within the larger Kankelborg-Group workspace (see the parent
 `../CLAUDE.md`). It depends on the group's stack, `named-arrays`
 (`import named_arrays as na`), `optika` (for the optical constants of silicon and the
-slab model of charge diffusion, pinned to its `main` branch until that
-is released), and `aastex`, plus `pylatex`, `scipy`, `numba`, and
+slab model of charge diffusion, added in optika 4.0), and `aastex`, plus `pylatex`, `scipy`, `numba`, and
 `astropy.units`. Use `named_arrays` rather than `numpy` for array work in new code.
 
 The measurement began as an appendix of `../ccd-snr-paper` (`ccd_snr/tracks/`), and
@@ -77,13 +76,15 @@ acknowledgments), and the bibliography.
   `plan`/`export`/`merge` make regeneration incremental), `_archive.py` (fetching level-1 images from LMSAL
   into `~/.cache/ccd_diffusion/iris`), `_extract.py` (backgrounds, masks, the track
   finder, and the azimuth census; the one module that works on plain numpy arrays),
-  `_tracks.py` (the cutouts and metadata), `_fit.py` (the two models of the charge
-  cloud, `models = ("slab", "gaussian")`: the slab model of the article and the Gaussian
-  of Eq. 1 it is compared with, each with t_c, sigma_max, and sigma_d; `scan` fits
-  either to one track at every sigma_d on the grid, the Gaussian by assembling misfits
-  from a per-slice table, the slab with the compiled search of `_slab.py`; the fits of
+  `_tracks.py` (the cutouts and metadata), `_fit.py` (the models of the charge
+  cloud, `models = ("slab", "gaussian", "gaussian_quadratic", "slab_tied")`: the slab
+  model of the article, the Gaussian it is compared with, a Gaussian with the slab's
+  variance, and the slab with sigma_max tied to t_c times the design thickness, the
+  last two for the documentation; each has t_c, sigma_max, and sigma_d; `scan` fits
+  one to a track at every sigma_d on the grid, a Gaussian by assembling misfits
+  from a per-slice table, a slab with the compiled search of `_slab.py`; the fits of
   each model are stored in their own files), `_slab.py` (the slab model's cloud as
-  optika's mixture of eight Gaussians, and a numba search over every grid point and
+  optika's mixture of five Gaussians, whose weights depend on the depth, and a numba search over every grid point and
   centerline that abandons a centerline once its partial misfit passes a bound, which
   leaves every result exact), `_depleted.py`
   (`pooled` picks one sigma_d per CCD by summing the flat tracks' misfits, iterated with

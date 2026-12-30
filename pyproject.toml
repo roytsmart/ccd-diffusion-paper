@@ -16,8 +16,7 @@ classifiers = [
 dependencies = [
     "pylatex",
     "aastex~=0.7.0",
-    # the slab model of charge diffusion, until it is released in optika 4
-    "optika @ git+https://github.com/sun-data/optika.git@main",
+    "optika~=4.0",
     "named-arrays",
     "scipy",
     "numba",

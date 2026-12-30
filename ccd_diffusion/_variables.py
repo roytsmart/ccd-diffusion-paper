@@ -1,6 +1,8 @@
 import collections
 import numpy as np
+import scipy.special
 import astropy.units as u
+import named_arrays as na
 import aastex
 import ccd_diffusion
 
@@ -15,6 +17,34 @@ _names = dict(FUV1="FuvOne", FUV2="FuvTwo", NUV="Nuv", SJI="Sji")
 
 _depth_critical = (0.3, 0.4)
 """The depths of the bins of the model-free profile just past the critical depth."""
+
+_fraction_mixture = 0.9
+"""
+The fraction of the way across the field-free layer out to which the
+accuracy of the slab model's mixture of Gaussians is quoted.
+"""
+
+_numbers = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight")
+"""The words for the small numbers the prose spells out."""
+
+
+def _mixture() -> tuple[int, float]:
+    """
+    The number of Gaussians of the slab model's mixture, and the largest
+    difference, as a fraction of the charge, between the cumulative profile
+    of the mixture along one axis and the closed form of the slab model at
+    any depth out to :data:`_fraction_mixture` of the way across the
+    field-free layer.
+    """
+    tracks = ccd_diffusion.tracks
+    x = na.linspace(0, _fraction_mixture, axis="x", num=19)
+    y = na.linspace(-4, 4, axis="y", num=1601)
+    variance, weight = tracks.transit(x)
+    mixture = weight * scipy.special.ndtr(y / np.sqrt(variance))
+    mixture = mixture.sum(tracks.axis_mixture)
+    exact = 1 / 2 + np.arctan(np.sinh(np.pi * y / 2) / np.cos(np.pi * x / 2)) / np.pi
+    error = np.abs(mixture - exact).max().ndarray
+    return weight.shape[tracks.axis_mixture], float(error)
 
 
 def _depleted() -> dict[str, float]:
@@ -128,6 +158,7 @@ def variables() -> list[aastex.Variable]:
     ]
     tc_flat = [f.critical_depth for f in fits if f.flat]
     residual_away, residual_near = _residual()
+    num_mixture, mixture_error = _mixture()
 
     result = [
         aastex.Variable("numFrames", len(frames)),
@@ -201,6 +232,9 @@ def variables() -> list[aastex.Variable]:
             "acceptedRollZero",
             f"{100 * ccd_diffusion.figures._azimuth._accepted(0):.0f}",
         ),
+        aastex.Variable("numMixture", _numbers[num_mixture]),
+        aastex.Variable("mixtureError", f"{100 * mixture_error:.2f}"),
+        aastex.Variable("mixtureDepth", f"{_fraction_mixture:g}"),
         aastex.Variable("thickness", f"{tracks.thickness.to_value(u.um):.0f}"),
         aastex.Variable("pixelPitch", f"{tracks.width_pixel.to_value(u.um):.0f}"),
     ]

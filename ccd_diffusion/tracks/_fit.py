@@ -696,15 +696,14 @@ def _misfit_slab(
     fraction = np.where(field_free, t / np.maximum(tc, 1e-6), 1)
     axes = (_axis_orientation, axis_critical_depth, axis_slice)
     variance, weight = transit(na.ScalarArray(fraction, axes=axes))
-    variance = na.broadcast_to(
-        variance,
-        {
-            _axis_orientation: 2,
-            axis_critical_depth: critical_depth.size,
-            axis_slice: track.length,
-            axis_mixture: weight.size,
-        },
-    )
+    shape = {
+        _axis_orientation: 2,
+        axis_critical_depth: critical_depth.size,
+        axis_slice: track.length,
+        axis_mixture: weight.shape[axis_mixture],
+    }
+    variance = na.broadcast_to(variance, shape)
+    weight = na.broadcast_to(weight, shape)
     grid = _grid_width_max(model)
 
     def plain(a: na.AbstractScalarArray, axes: tuple[str, ...]) -> np.ndarray:
@@ -724,7 +723,7 @@ def _misfit_slab(
         blur=float(track.slope) ** 2 / 12,
         field_free=np.ascontiguousarray(field_free),
         variance=plain(variance, axes + (axis_mixture,)),
-        weight=np.ascontiguousarray(weight.ndarray, dtype=float),
+        weight=plain(weight, axes + (axis_mixture,)),
         depletion=np.ascontiguousarray(_depletion(t, tc)),
         width_max=plain(pixels(grid), (axis_critical_depth, axis_width_max)),
         width_depleted=plain(pixels(width_depleted), (axis_width_depleted,)),

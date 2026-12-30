@@ -5,9 +5,10 @@ compiled search that fits it to a track.
 The cloud of charge created in the field-free layer is that of
 :class:`optika.sensors.diffusion.SlabDiffusionModel`: the charge diffuses
 until it reaches the depletion region and is reflected at the back surface.
-That model gives it as a mixture of Gaussians, whose weights are the same at
-every depth and whose variances, at a given fraction of the way across the
-field-free layer, scale with the square of its thickness.
+That model gives it as a mixture of Gaussians whose weights and variances
+depend on the depth.
+At a given fraction of the way across the field-free layer, the weights do
+not depend on its thickness and the variances scale with its square.
 So :func:`transit` evaluates the mixture once for a layer of unit thickness,
 and the fit scales its variances by :math:`\\sigma_\\text{max}^2`.
 """
@@ -271,7 +272,7 @@ def _clouds(
         The variance of each Gaussian of the cloud of each slice for a
         field-free layer of unit thickness.
     weight
-        The weight of each Gaussian.
+        The weight of each Gaussian of the cloud of each slice.
     depletion
         The fraction of the depletion region crossed by the charge of each
         slice.
@@ -293,11 +294,11 @@ def _clouds(
     for i in slices:
         floor = spread * depletion[o, a, i]
         if field_free[o, a, i] and square > 0:
-            num[i] = weight.size
-            for k in range(weight.size):
+            num[i] = variance.shape[3]
+            for k in range(variance.shape[3]):
                 v = variance[o, a, i, k] * square + floor
                 scale[i, k] = 1 / math.sqrt(2 * (max(v, 1e-6) + blur))
-                weights[i, k] = weight[k]
+                weights[i, k] = weight[o, a, i, k]
         else:
             num[i] = 1
             scale[i, 0] = 1 / math.sqrt(2 * (max(floor, 1e-6) + blur))
@@ -377,7 +378,8 @@ def _misfit(
         field-free layer of unit thickness, from :func:`transit`, with axes
         ``(orientation, critical_depth, slice, mixture)``.
     weight
-        The weight of each Gaussian.
+        The weight of each Gaussian of the cloud of each slice, from
+        :func:`transit`, with the axes of ``variance``.
     depletion
         The fraction of the depletion region crossed by the charge of each
         slice, :math:`g(t)`, with axes ``(orientation, critical_depth, slice)``.
