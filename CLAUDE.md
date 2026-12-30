@@ -14,7 +14,7 @@ particle tracks. Calling `ccd_diffusion.pdf()` produces `ccd-diffusion.pdf`.
 This is one package within the larger Kankelborg-Group workspace (see the parent
 `../CLAUDE.md`). It depends on the group's stack, `named-arrays`
 (`import named_arrays as na`), `optika` (for the optical constants of silicon and the
-slab model of charge diffusion, pinned to its `feature/diffusion-slab` branch until that
+slab model of charge diffusion, pinned to its `main` branch until that
 is released), and `aastex`, plus `pylatex`, `scipy`, `numba`, and
 `astropy.units`. Use `named_arrays` rather than `numpy` for array work in new code.
 
