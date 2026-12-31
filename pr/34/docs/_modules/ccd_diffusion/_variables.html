@@ -387,7 +387,9 @@
   <h1>Source code for ccd_diffusion._variables</h1><div class="highlight"><pre>
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">scipy.special</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">astropy.units</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">u</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">named_arrays</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">na</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">aastex</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">ccd_diffusion</span>
 
@@ -402,6 +404,34 @@
 
 <span class="n">_depth_critical</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">)</span>
 <span class="sd">"""The depths of the bins of the model-free profile just past the critical depth."""</span>
+
+<span class="n">_fraction_mixture</span> <span class="o">=</span> <span class="mf">0.9</span>
+<span class="sd">"""</span>
+<span class="sd">The fraction of the way across the field-free layer out to which the</span>
+<span class="sd">accuracy of the slab model's mixture of Gaussians is quoted.</span>
+<span class="sd">"""</span>
+
+<span class="n">_numbers</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"zero"</span><span class="p">,</span> <span class="s2">"one"</span><span class="p">,</span> <span class="s2">"two"</span><span class="p">,</span> <span class="s2">"three"</span><span class="p">,</span> <span class="s2">"four"</span><span class="p">,</span> <span class="s2">"five"</span><span class="p">,</span> <span class="s2">"six"</span><span class="p">,</span> <span class="s2">"seven"</span><span class="p">,</span> <span class="s2">"eight"</span><span class="p">)</span>
+<span class="sd">"""The words for the small numbers the prose spells out."""</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mixture</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The number of Gaussians of the slab model's mixture, and the largest</span>
+<span class="sd">    difference, as a fraction of the charge, between the cumulative profile</span>
+<span class="sd">    of the mixture along one axis and the closed form of the slab model at</span>
+<span class="sd">    any depth out to :data:`_fraction_mixture` of the way across the</span>
+<span class="sd">    field-free layer.</span>
+<span class="sd">    """</span>
+    <span class="n">tracks</span> <span class="o">=</span> <span class="n">ccd_diffusion</span><span class="o">.</span><span class="n">tracks</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">_fraction_mixture</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="s2">"x"</span><span class="p">,</span> <span class="n">num</span><span class="o">=</span><span class="mi">19</span><span class="p">)</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="s2">"y"</span><span class="p">,</span> <span class="n">num</span><span class="o">=</span><span class="mi">1601</span><span class="p">)</span>
+    <span class="n">variance</span><span class="p">,</span> <span class="n">weight</span> <span class="o">=</span> <span class="n">tracks</span><span class="o">.</span><span class="n">transit</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">mixture</span> <span class="o">=</span> <span class="n">weight</span> <span class="o">*</span> <span class="n">scipy</span><span class="o">.</span><span class="n">special</span><span class="o">.</span><span class="n">ndtr</span><span class="p">(</span><span class="n">y</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">variance</span><span class="p">))</span>
+    <span class="n">mixture</span> <span class="o">=</span> <span class="n">mixture</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">tracks</span><span class="o">.</span><span class="n">axis_mixture</span><span class="p">)</span>
+    <span class="n">exact</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sinh</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">y</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">x</span> <span class="o">/</span> <span class="mi">2</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span>
+    <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">mixture</span> <span class="o">-</span> <span class="n">exact</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="k">return</span> <span class="n">weight</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="n">tracks</span><span class="o">.</span><span class="n">axis_mixture</span><span class="p">],</span> <span class="nb">float</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_depleted</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
@@ -517,6 +547,7 @@
     <span class="p">]</span>
     <span class="n">tc_flat</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">critical_depth</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fits</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">flat</span><span class="p">]</span>
     <span class="n">residual_away</span><span class="p">,</span> <span class="n">residual_near</span> <span class="o">=</span> <span class="n">_residual</span><span class="p">()</span>
+    <span class="n">num_mixture</span><span class="p">,</span> <span class="n">mixture_error</span> <span class="o">=</span> <span class="n">_mixture</span><span class="p">()</span>
 
     <span class="n">result</span> <span class="o">=</span> <span class="p">[</span>
         <span class="n">aastex</span><span class="o">.</span><span class="n">Variable</span><span class="p">(</span><span class="s2">"numFrames"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">)),</span>
@@ -590,6 +621,9 @@
             <span class="s2">"acceptedRollZero"</span><span class="p">,</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ccd_diffusion</span><span class="o">.</span><span class="n">figures</span><span class="o">.</span><span class="n">_azimuth</span><span class="o">.</span><span class="n">_accepted</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
         <span class="p">),</span>
+        <span class="n">aastex</span><span class="o">.</span><span class="n">Variable</span><span class="p">(</span><span class="s2">"numMixture"</span><span class="p">,</span> <span class="n">_numbers</span><span class="p">[</span><span class="n">num_mixture</span><span class="p">]),</span>
+        <span class="n">aastex</span><span class="o">.</span><span class="n">Variable</span><span class="p">(</span><span class="s2">"mixtureError"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">mixture_error</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+        <span class="n">aastex</span><span class="o">.</span><span class="n">Variable</span><span class="p">(</span><span class="s2">"mixtureDepth"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_fraction_mixture</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
         <span class="n">aastex</span><span class="o">.</span><span class="n">Variable</span><span class="p">(</span><span class="s2">"thickness"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tracks</span><span class="o">.</span><span class="n">thickness</span><span class="o">.</span><span class="n">to_value</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
         <span class="n">aastex</span><span class="o">.</span><span class="n">Variable</span><span class="p">(</span><span class="s2">"pixelPitch"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tracks</span><span class="o">.</span><span class="n">width_pixel</span><span class="o">.</span><span class="n">to_value</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
     <span class="p">]</span>

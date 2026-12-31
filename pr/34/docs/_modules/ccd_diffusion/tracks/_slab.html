@@ -392,9 +392,10 @@
 <span class="sd">The cloud of charge created in the field-free layer is that of</span>
 <span class="sd">:class:`optika.sensors.diffusion.SlabDiffusionModel`: the charge diffuses</span>
 <span class="sd">until it reaches the depletion region and is reflected at the back surface.</span>
-<span class="sd">That model gives it as a mixture of Gaussians, whose weights are the same at</span>
-<span class="sd">every depth and whose variances, at a given fraction of the way across the</span>
-<span class="sd">field-free layer, scale with the square of its thickness.</span>
+<span class="sd">That model gives it as a mixture of Gaussians whose weights and variances</span>
+<span class="sd">depend on the depth.</span>
+<span class="sd">At a given fraction of the way across the field-free layer, the weights do</span>
+<span class="sd">not depend on its thickness and the variances scale with its square.</span>
 <span class="sd">So :func:`transit` evaluates the mixture once for a layer of unit thickness,</span>
 <span class="sd">and the fit scales its variances by :math:`\\sigma_\\text{max}^2`.</span>
 <span class="sd">"""</span>
@@ -661,7 +662,7 @@
 <span class="sd">        The variance of each Gaussian of the cloud of each slice for a</span>
 <span class="sd">        field-free layer of unit thickness.</span>
 <span class="sd">    weight</span>
-<span class="sd">        The weight of each Gaussian.</span>
+<span class="sd">        The weight of each Gaussian of the cloud of each slice.</span>
 <span class="sd">    depletion</span>
 <span class="sd">        The fraction of the depletion region crossed by the charge of each</span>
 <span class="sd">        slice.</span>
@@ -683,11 +684,11 @@
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">slices</span><span class="p">:</span>
         <span class="n">floor</span> <span class="o">=</span> <span class="n">spread</span> <span class="o">*</span> <span class="n">depletion</span><span class="p">[</span><span class="n">o</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">field_free</span><span class="p">[</span><span class="n">o</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="ow">and</span> <span class="n">square</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">num</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">weight</span><span class="o">.</span><span class="n">size</span>
-            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">weight</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
+            <span class="n">num</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">variance</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">variance</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">3</span><span class="p">]):</span>
                 <span class="n">v</span> <span class="o">=</span> <span class="n">variance</span><span class="p">[</span><span class="n">o</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span> <span class="o">*</span> <span class="n">square</span> <span class="o">+</span> <span class="n">floor</span>
                 <span class="n">scale</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">)</span> <span class="o">+</span> <span class="n">blur</span><span class="p">))</span>
-                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">weight</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+                <span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">weight</span><span class="p">[</span><span class="n">o</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">k</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">num</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
             <span class="n">scale</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">floor</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">)</span> <span class="o">+</span> <span class="n">blur</span><span class="p">))</span>
@@ -767,7 +768,8 @@
 <span class="sd">        field-free layer of unit thickness, from :func:`transit`, with axes</span>
 <span class="sd">        ``(orientation, critical_depth, slice, mixture)``.</span>
 <span class="sd">    weight</span>
-<span class="sd">        The weight of each Gaussian.</span>
+<span class="sd">        The weight of each Gaussian of the cloud of each slice, from</span>
+<span class="sd">        :func:`transit`, with the axes of ``variance``.</span>
 <span class="sd">    depletion</span>
 <span class="sd">        The fraction of the depletion region crossed by the charge of each</span>
 <span class="sd">        slice, :math:`g(t)`, with axes ``(orientation, critical_depth, slice)``.</span>
