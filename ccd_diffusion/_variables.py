@@ -47,6 +47,30 @@ def _mixture() -> tuple[int, float]:
     return weight.shape[tracks.axis_mixture], float(error)
 
 
+def _ultraviolet() -> dict[str, float]:
+    """
+    Over the ultraviolet of Figure 9, the largest absorption length of
+    silicon in microns, the least and greatest width over the CCDs of the
+    cloud of charge created at the back surface in microns, and the largest
+    fraction by which the cloud of a photon falls short of that width.
+    """
+    figure = ccd_diffusion.figures._wavelength
+    wavelength = figure._wavelength.ndarray.to_value(u.nm)
+    low, high = figure._ultraviolet.to_value(u.nm)
+    inside = (low <= wavelength) & (wavelength <= high)
+    back, shortfall = [], []
+    for chip in _chips:
+        b = np.sqrt(figure._variance(chip, np.zeros(1))[0])
+        back.append(b)
+        shortfall.append(1 - figure._width(chip)[inside].min() / b)
+    return dict(
+        length=figure._length().ndarray.to_value(u.um)[inside].max(),
+        back_low=min(back),
+        back_high=max(back),
+        shortfall=max(shortfall),
+    )
+
+
 def _depleted() -> dict[str, float]:
     """
     How sharply the pooled misfit of each CCD picks its :math:`\\sigma_d`, and
@@ -159,6 +183,7 @@ def variables() -> list[aastex.Variable]:
     tc_flat = [f.critical_depth for f in fits if f.flat]
     residual_away, residual_near = _residual()
     num_mixture, mixture_error = _mixture()
+    ultraviolet = _ultraviolet()
 
     result = [
         aastex.Variable("numFrames", len(frames)),
@@ -235,6 +260,20 @@ def variables() -> list[aastex.Variable]:
         aastex.Variable("numMixture", _numbers[num_mixture]),
         aastex.Variable("mixtureError", f"{100 * mixture_error:.2f}"),
         aastex.Variable("mixtureDepth", f"{_fraction_mixture:g}"),
+        aastex.Variable(
+            "ultravioletLow",
+            f"{ccd_diffusion.figures._wavelength._ultraviolet[0].to_value(u.nm):.0f}",
+        ),
+        aastex.Variable(
+            "ultravioletHigh",
+            f"{ccd_diffusion.figures._wavelength._ultraviolet[1].to_value(u.nm):.0f}",
+        ),
+        aastex.Variable("ultravioletLength", f"{ultraviolet['length']:.1f}"),
+        aastex.Variable("ultravioletWidthLow", f"{ultraviolet['back_low']:.1f}"),
+        aastex.Variable("ultravioletWidthHigh", f"{ultraviolet['back_high']:.1f}"),
+        aastex.Variable(
+            "ultravioletShortfall", f"{100 * ultraviolet['shortfall']:.0f}"
+        ),
         aastex.Variable("thickness", f"{tracks.thickness.to_value(u.um):.0f}"),
         aastex.Variable("pixelPitch", f"{tracks.width_pixel.to_value(u.um):.0f}"),
     ]

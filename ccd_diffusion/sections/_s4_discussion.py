@@ -53,9 +53,11 @@ Figure~\ref{fig:wavelength} turns the kernel into the quantity an
 instrument designer needs, the width of the charge cloud of a photon, by
 averaging it over the depth at which a photon of each wavelength is
 absorbed in silicon.
-Across the whole ultraviolet the absorption length is under 10 nm, so
-every photon sees the back-surface width of Table~\ref{tab:tracks}, a
-charge cloud 4 to 5 $\mu$m wide depending on the \CCD.
+Across the whole ultraviolet the absorption length is at most
+\ultravioletLength\ $\mu$m, a small part of the field-free layer, so every
+photon leaves nearly the cloud of charge created at the back surface,
+\ultravioletWidthLow\ to \ultravioletWidthHigh\ $\mu$m wide depending on
+the \CCD.
 Only in the visible and the soft X-rays, where photons reach the
 depletion region, does the cloud narrow, and near the band gap the sensor
 is nearly transparent.
