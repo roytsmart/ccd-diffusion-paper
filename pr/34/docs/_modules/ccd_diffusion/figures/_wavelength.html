@@ -414,6 +414,60 @@
 <span class="n">_wavelength</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span><span class="mf">0.15</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="s2">"wavelength"</span><span class="p">,</span> <span class="n">num</span><span class="o">=</span><span class="mi">1001</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">nm</span>
 <span class="sd">"""The wavelengths plotted, the grid of the companion noise article."""</span>
 
+<span class="n">_ultraviolet</span> <span class="o">=</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">400</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">nm</span>
+<span class="sd">"""The ultraviolet, over which the article quotes the width of the cloud."""</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_length</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">na</span><span class="o">.</span><span class="n">AbstractScalarArray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The absorption length of silicon at each of :data:`_wavelength`."""</span>
+    <span class="n">length</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">optika</span><span class="o">.</span><span class="n">chemicals</span><span class="o">.</span><span class="n">Chemical</span><span class="p">(</span><span class="s2">"Si"</span><span class="p">)</span><span class="o">.</span><span class="n">absorption</span><span class="p">(</span><span class="n">_wavelength</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">length</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_variance</span><span class="p">(</span><span class="n">chip</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">z</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The variance of the cloud of charge created at each depth, in square</span>
+<span class="sd">    microns, averaged over the per-track fits of the slab model.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    chip</span>
+<span class="sd">        The CCD, ``FUV1``, ``FUV2``, ``NUV``, or ``SJI``.</span>
+<span class="sd">    z</span>
+<span class="sd">        The depth below the back surface in microns.</span>
+<span class="sd">    """</span>
+    <span class="n">tracks</span> <span class="o">=</span> <span class="n">ccd_diffusion</span><span class="o">.</span><span class="n">tracks</span>
+    <span class="n">flat</span> <span class="o">=</span> <span class="n">tracks</span><span class="o">.</span><span class="n">flat</span><span class="p">(</span><span class="n">chip</span><span class="p">)</span>
+    <span class="n">D</span> <span class="o">=</span> <span class="n">tracks</span><span class="o">.</span><span class="n">thickness</span><span class="o">.</span><span class="n">to_value</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">)</span>
+    <span class="n">depth</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">ScalarArray</span><span class="p">(</span><span class="n">z</span> <span class="o">/</span> <span class="n">D</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="s2">"depth"</span><span class="p">)</span>
+    <span class="n">tc</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">ScalarArray</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">f</span><span class="o">.</span><span class="n">critical_depth</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">flat</span><span class="p">]),</span> <span class="n">axes</span><span class="o">=</span><span class="s2">"track"</span><span class="p">)</span>
+    <span class="n">sm</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">ScalarArray</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">([</span><span class="n">f</span><span class="o">.</span><span class="n">width_max</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">flat</span><span class="p">]),</span> <span class="n">axes</span><span class="o">=</span><span class="s2">"track"</span><span class="p">)</span>
+    <span class="n">sigma</span> <span class="o">=</span> <span class="n">tracks</span><span class="o">.</span><span class="n">width</span><span class="p">(</span><span class="n">depth</span><span class="p">,</span> <span class="n">tc</span><span class="p">,</span> <span class="n">sm</span><span class="p">,</span> <span class="n">tracks</span><span class="o">.</span><span class="n">depleted</span><span class="p">(</span><span class="n">chip</span><span class="p">)</span><span class="o">.</span><span class="n">best</span><span class="p">)</span>
+    <span class="n">variance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">square</span><span class="p">(</span><span class="n">sigma</span> <span class="o">*</span> <span class="n">tracks</span><span class="o">.</span><span class="n">width_pixel</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="s2">"track"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">variance</span><span class="o">.</span><span class="n">ndarray</span><span class="o">.</span><span class="n">to_value</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_width</span><span class="p">(</span><span class="n">chip</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The standard deviation of the cloud of a photon, in microns, at each of</span>
+<span class="sd">    :data:`_wavelength`.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    chip</span>
+<span class="sd">        The CCD, ``FUV1``, ``FUV2``, ``NUV``, or ``SJI``.</span>
+<span class="sd">    """</span>
+    <span class="n">D</span> <span class="o">=</span> <span class="n">ccd_diffusion</span><span class="o">.</span><span class="n">tracks</span><span class="o">.</span><span class="n">thickness</span><span class="o">.</span><span class="n">to_value</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">)</span>
+    <span class="c1"># the depth at which a photon is absorbed, on a grid fine enough for the</span>
+    <span class="c1"># nanometer absorption lengths of the ultraviolet</span>
+    <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([[</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span><span class="mf">1e-4</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="mi">3000</span><span class="p">)])</span>
+    <span class="n">alpha</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">_length</span><span class="p">()</span><span class="o">.</span><span class="n">ndarray</span><span class="o">.</span><span class="n">value</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
+    <span class="c1"># the distribution of absorption depth among the photons absorbed within</span>
+    <span class="c1"># the sensor; the rest pass through and are not counted</span>
+    <span class="n">pdf</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">alpha</span> <span class="o">*</span> <span class="n">z</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">alpha</span> <span class="o">*</span> <span class="n">D</span><span class="p">))</span>
+    <span class="n">variance</span> <span class="o">=</span> <span class="n">scipy</span><span class="o">.</span><span class="n">integrate</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">pdf</span> <span class="o">*</span> <span class="n">_variance</span><span class="p">(</span><span class="n">chip</span><span class="p">,</span> <span class="n">z</span><span class="p">),</span> <span class="n">z</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">variance</span><span class="p">)</span>
+
 
 <div class="viewcode-block" id="wavelength">
 <a class="viewcode-back" href="../../../_autosummary/ccd_diffusion.figures.wavelength.html#ccd_diffusion.figures.wavelength">[docs]</a>
@@ -423,21 +477,7 @@
 <span class="sd">    width profile of each CCD and the absorption length of silicon.</span>
 <span class="sd">    """</span>
     <span class="n">tracks</span> <span class="o">=</span> <span class="n">ccd_diffusion</span><span class="o">.</span><span class="n">tracks</span>
-    <span class="n">D</span> <span class="o">=</span> <span class="n">tracks</span><span class="o">.</span><span class="n">thickness</span><span class="o">.</span><span class="n">to_value</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">)</span>
-
-    <span class="c1"># the depth at which a photon is absorbed, on a grid fine enough for the</span>
-    <span class="c1"># nanometer absorption lengths of the ultraviolet</span>
-    <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([[</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span><span class="mf">1e-4</span><span class="p">,</span> <span class="n">D</span><span class="p">,</span> <span class="mi">3000</span><span class="p">)])</span>
-    <span class="n">length</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">optika</span><span class="o">.</span><span class="n">chemicals</span><span class="o">.</span><span class="n">Chemical</span><span class="p">(</span><span class="s2">"Si"</span><span class="p">)</span><span class="o">.</span><span class="n">absorption</span><span class="p">(</span><span class="n">_wavelength</span><span class="p">)</span>
-    <span class="n">length</span> <span class="o">=</span> <span class="n">length</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">)</span>
-    <span class="n">alpha</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">length</span><span class="o">.</span><span class="n">ndarray</span><span class="o">.</span><span class="n">value</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
-    <span class="c1"># the distribution of absorption depth among the photons absorbed within</span>
-    <span class="c1"># the sensor; the rest pass through and are not counted</span>
-    <span class="n">pdf</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">alpha</span> <span class="o">*</span> <span class="n">z</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">alpha</span> <span class="o">*</span> <span class="n">D</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">average</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">scipy</span><span class="o">.</span><span class="n">integrate</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span><span class="n">pdf</span> <span class="o">*</span> <span class="n">values</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-
+    <span class="n">length</span> <span class="o">=</span> <span class="n">_length</span><span class="p">()</span>
     <span class="n">nm</span> <span class="o">=</span> <span class="n">_wavelength</span><span class="o">.</span><span class="n">ndarray</span><span class="o">.</span><span class="n">value</span>
     <span class="n">energy</span> <span class="o">=</span> <span class="n">_wavelength</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">eV</span><span class="p">,</span> <span class="n">equivalencies</span><span class="o">=</span><span class="n">u</span><span class="o">.</span><span class="n">spectral</span><span class="p">())</span><span class="o">.</span><span class="n">ndarray</span><span class="o">.</span><span class="n">value</span>
 
@@ -446,17 +486,9 @@
         <span class="n">constrained_layout</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">for</span> <span class="n">chip</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="n">_chips</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="n">flat</span> <span class="o">=</span> <span class="n">tracks</span><span class="o">.</span><span class="n">flat</span><span class="p">(</span><span class="n">chip</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">flat</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">tracks</span><span class="o">.</span><span class="n">flat</span><span class="p">(</span><span class="n">chip</span><span class="p">):</span>
             <span class="k">continue</span>
-        <span class="c1"># the variance of the cloud at every depth, averaged over the fits</span>
-        <span class="n">depth</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">ScalarArray</span><span class="p">(</span><span class="n">z</span> <span class="o">/</span> <span class="n">D</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="s2">"depth"</span><span class="p">)</span>
-        <span class="n">tc</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">ScalarArray</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">f</span><span class="o">.</span><span class="n">critical_depth</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">flat</span><span class="p">]),</span> <span class="n">axes</span><span class="o">=</span><span class="s2">"track"</span><span class="p">)</span>
-        <span class="n">sm</span> <span class="o">=</span> <span class="n">na</span><span class="o">.</span><span class="n">ScalarArray</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">([</span><span class="n">f</span><span class="o">.</span><span class="n">width_max</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">flat</span><span class="p">]),</span> <span class="n">axes</span><span class="o">=</span><span class="s2">"track"</span><span class="p">)</span>
-        <span class="n">sigma</span> <span class="o">=</span> <span class="n">tracks</span><span class="o">.</span><span class="n">width</span><span class="p">(</span><span class="n">depth</span><span class="p">,</span> <span class="n">tc</span><span class="p">,</span> <span class="n">sm</span><span class="p">,</span> <span class="n">tracks</span><span class="o">.</span><span class="n">depleted</span><span class="p">(</span><span class="n">chip</span><span class="p">)</span><span class="o">.</span><span class="n">best</span><span class="p">)</span>
-        <span class="n">variance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">square</span><span class="p">(</span><span class="n">sigma</span> <span class="o">*</span> <span class="n">tracks</span><span class="o">.</span><span class="n">width_pixel</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="s2">"track"</span><span class="p">)</span>
-        <span class="n">rms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">average</span><span class="p">(</span><span class="n">variance</span><span class="o">.</span><span class="n">ndarray</span><span class="o">.</span><span class="n">to_value</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="o">**</span><span class="mi">2</span><span class="p">)))</span>
-        <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">nm</span><span class="p">,</span> <span class="n">rms</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">chip</span><span class="p">)</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">nm</span><span class="p">,</span> <span class="n">_width</span><span class="p">(</span><span class="n">chip</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">chip</span><span class="p">)</span>
 
     <span class="n">ax_length</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">twinx</span><span class="p">()</span>
     <span class="n">ax_length</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">nm</span><span class="p">,</span> <span class="n">length</span><span class="o">.</span><span class="n">ndarray</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"gray"</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">":"</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
@@ -506,9 +538,11 @@
 <span class="s2">The fits rather than the model-free widths of Figure~\ref{fig:stacked}b</span>
 <span class="s2">give it, since the width a single Gaussian finds in each depth bin falls</span>
 <span class="s2">short of the standard deviation of a cloud with exponential tails.</span>
-<span class="s2">Between 30 and 350 nm every photon is absorbed within 10 nm of the back</span>
-<span class="s2">surface, where the variance of the cloud stops changing with depth, and</span>
-<span class="s2">the cloud has the root mean square $\sigma_\text</span><span class="si">{max}</span><span class="s2">$ of the fits.</span>
+<span class="s2">Across the ultraviolet, from \ultravioletLow\ to \ultravioletHigh\ nm, the</span>
+<span class="s2">absorption length is at most \ultravioletLength\ $\mu$m, a small part of the</span>
+<span class="s2">field-free layer, so the width is within \ultravioletShortfall\</span><span class="si">% o</span><span class="s2">f that of</span>
+<span class="s2">the charge created at the back surface, the square root of</span>
+<span class="s2">$\sigma_\text</span><span class="si">{max}</span><span class="s2">^2 + \sigma_d^2$ averaged over the fits.</span>
 <span class="s2">In the visible and in the soft X-rays the photons penetrate to the</span>
 <span class="s2">depletion region and the cloud narrows.</span>
 <span class="s2">Near the band gap silicon is nearly transparent, and the few photons</span>
