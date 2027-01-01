@@ -102,6 +102,35 @@ def _depleted() -> dict[str, float]:
     )
 
 
+def _width_depleted(chip: str, model: str = "slab") -> str:
+    """
+    The :math:`\\sigma_d` a model picks for a CCD, in microns to the tenth
+    of a micron that separates the points of its grid.
+
+    Parameters
+    ----------
+    chip
+        The CCD.
+    model
+        The model of the charge cloud.
+    """
+    return f"{ccd_diffusion.tracks.depleted(chip, model).best.to_value(u.um):.1f}"
+
+
+def _width_depleted_chips() -> str:
+    """
+    The :math:`\\sigma_d` of the slab model on each CCD as the prose states
+    it: once, if every CCD has the same, and otherwise CCD by CCD.
+    """
+    values = [_width_depleted(chip) for chip in _chips]
+    if len(set(values)) == 1:
+        return rf"$\sigma_d = {values[0]}$ $\mu$m on all four \CCD{{}}s"
+    return (
+        rf"$\sigma_d = {values[0]}$, {values[1]}, {values[2]}, and {values[3]}"
+        r" $\mu$m on \FUV{}1, \FUV{}2, \NUV, and \SJI"
+    )
+
+
 def _spread_groups() -> float:
     """
     The largest difference in the mean :math:`t_c` of the core tracks between
@@ -231,6 +260,7 @@ def variables() -> list[aastex.Variable]:
             "thicknessError",
             f"{max(s.thickness_error for s in summaries.values()).to_value(u.um):.1f}",
         ),
+        aastex.Variable("widthDepletedChips", _width_depleted_chips()),
         aastex.Variable("depletedNeighborLow", f"{depleted['neighbor_low']:,.0f}"),
         aastex.Variable("depletedNeighborHigh", f"{depleted['neighbor_high']:,.0f}"),
         aastex.Variable("depletedGainLow", f"{depleted['gain_low']:,.0f}"),
@@ -280,13 +310,9 @@ def variables() -> list[aastex.Variable]:
     for chip, s in summaries.items():
         name = _names[chip]
         result += [
+            aastex.Variable(f"widthDepleted{name}", _width_depleted(chip)),
             aastex.Variable(
-                f"widthDepleted{name}",
-                f"{tracks.depleted(chip).best.to_value(u.um):.2f}",
-            ),
-            aastex.Variable(
-                f"widthDepleted{name}Gaussian",
-                f"{tracks.depleted(chip, 'gaussian').best.to_value(u.um):.2f}",
+                f"widthDepleted{name}Gaussian", _width_depleted(chip, "gaussian")
             ),
             aastex.Variable(f"widthMax{name}", f"{s.width_max[1].to_value(u.um):.1f}"),
             aastex.Variable(f"thickness{name}", f"{s.thickness.to_value(u.um):.1f}"),

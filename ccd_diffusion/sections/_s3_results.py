@@ -77,10 +77,8 @@ where the back surface reflects the charge.
 
 Figure~\ref{fig:depleted} shows how $\sigma_d$ is determined.
 The misfit $M$ of Equation~\ref{eq:misfit} summed over the flat tracks on
-each \CCD\ has a sharp minimum, at $\sigma_d = \widthDepletedFuvOne$,
-\widthDepletedFuvTwo, \widthDepletedNuv, and \widthDepletedSji\ $\mu$m on
-\FUV{}1, \FUV{}2, \NUV, and \SJI, with the neighboring grid points a tenth
-of a micron away disfavored by \depletedNeighborLow\ to
+each \CCD\ has a sharp minimum, at \widthDepletedChips, with the
+neighboring grid points a tenth of a micron away disfavored by \depletedNeighborLow\ to
 \depletedNeighborHigh\ units of misfit.
 The improvement over $\sigma_d = 0$ is \depletedGainLow\ to
 \depletedGainHigh\ units pooled but \depletedGainTrackLow\ to
