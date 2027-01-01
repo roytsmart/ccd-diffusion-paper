@@ -77,14 +77,11 @@ Equation~\ref{eq:width}, which is shared by every track on a \CCD.
 (a) The misfit of Equation~\ref{eq:misfit} summed over the flat tracks on
 each \CCD\ at each
 $\sigma_d$, with each track refit in $t_c$, $\sigma_\text{max}$,
-orientation, and centerline, shown relative to its minimum, which lies at
-$\sigma_d = \widthDepletedFuvOne$ $\mu$m on \FUV{}1, \widthDepletedFuvTwo\
-$\mu$m on \FUV{}2, \widthDepletedNuv\ $\mu$m on \NUV, and
-\widthDepletedSji\ $\mu$m on \SJI.
+orientation, and centerline, shown relative to its minimum, which lies at \widthDepletedChips.
 (b) and (c) The mean $\sigma_\text{max}$ and $t_c$ of the same tracks at
 each $\sigma_d$, with the standard error of the mean shaded and the
 minimum of (a) on each \CCD\ dashed: the spread
 inside the depletion region trades against the field-free wedge, so
 $t_c$ falls steadily as $\sigma_d$ rises, fastest on \FUV{}1, while
-$\sigma_\text{max}$ rises by a few percent."""))
+$\sigma_\text{max}$ rises by \widthMaxShiftHigh\% at most."""))
     return result

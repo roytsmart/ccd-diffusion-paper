@@ -27,41 +27,68 @@ _bands = {
 _wavelength = na.geomspace(0.15, 1000, axis="wavelength", num=1001) * u.nm
 """The wavelengths plotted, the grid of the companion noise article."""
 
+_ultraviolet = (10, 400) * u.nm
+"""The ultraviolet, over which the article quotes the width of the cloud."""
 
-def _interpolated(
-    depth: np.ndarray,
-    centers: np.ndarray,
-    values: np.ndarray,
-) -> np.ndarray:
+
+def _length() -> na.AbstractScalarArray:
+    """The absorption length of silicon at each of :data:`_wavelength`."""
+    length = 1 / optika.chemicals.Chemical("Si").absorption(_wavelength)
+    return length.to(u.um)
+
+
+def _variance(chip: str, z: np.ndarray) -> np.ndarray:
     """
-    A measured profile, given at the centers of its depth bins, at every
-    depth, linear between the centers and held at the first and last values
-    beyond them.
+    The variance of the cloud of charge created at each depth, in square
+    microns, averaged over the per-track fits of the slab model.
+
+    Parameters
+    ----------
+    chip
+        The CCD, ``FUV1``, ``FUV2``, ``NUV``, or ``SJI``.
+    z
+        The depth below the back surface in microns.
     """
-    return np.interp(depth, centers, values)
+    tracks = ccd_diffusion.tracks
+    flat = tracks.flat(chip)
+    D = tracks.thickness.to_value(u.um)
+    depth = na.ScalarArray(z / D, axes="depth")
+    tc = na.ScalarArray(np.array([f.critical_depth for f in flat]), axes="track")
+    sm = na.ScalarArray(u.Quantity([f.width_max for f in flat]), axes="track")
+    sigma = tracks.width(depth, tc, sm, tracks.depleted(chip).best)
+    variance = np.square(sigma * tracks.width_pixel).mean("track")
+    return variance.ndarray.to_value(u.um**2)
+
+
+def _width(chip: str) -> np.ndarray:
+    """
+    The standard deviation of the cloud of a photon, in microns, at each of
+    :data:`_wavelength`.
+
+    Parameters
+    ----------
+    chip
+        The CCD, ``FUV1``, ``FUV2``, ``NUV``, or ``SJI``.
+    """
+    D = ccd_diffusion.tracks.thickness.to_value(u.um)
+    # the depth at which a photon is absorbed, on a grid fine enough for the
+    # nanometer absorption lengths of the ultraviolet
+    z = np.concatenate([[0], np.geomspace(1e-4, D, 3000)])
+    alpha = 1 / _length().ndarray.value[:, np.newaxis]
+    # the distribution of absorption depth among the photons absorbed within
+    # the sensor; the rest pass through and are not counted
+    pdf = alpha * np.exp(-alpha * z) / (1 - np.exp(-alpha * D))
+    variance = scipy.integrate.trapezoid(pdf * _variance(chip, z), z, axis=1)
+    return np.sqrt(variance)
 
 
 def wavelength() -> aastex.Figure:
     """
-    The diffusion width of a photon against its wavelength, from the measured
+    The diffusion width of a photon against its wavelength, from the fitted
     width profile of each CCD and the absorption length of silicon.
     """
     tracks = ccd_diffusion.tracks
-    D = tracks.thickness.to_value(u.um)
-
-    # the depth at which a photon is absorbed, on a grid fine enough for the
-    # nanometer absorption lengths of the ultraviolet
-    z = np.concatenate([[0], np.geomspace(1e-4, D, 3000)])
-    length = 1 / optika.chemicals.Chemical("Si").absorption(_wavelength)
-    length = length.to(u.um)
-    alpha = 1 / length.ndarray.value[:, np.newaxis]
-    # the distribution of absorption depth among the photons absorbed within
-    # the sensor; the rest pass through and are not counted
-    pdf = alpha * np.exp(-alpha * z) / (1 - np.exp(-alpha * D))
-
-    def average(values: np.ndarray) -> np.ndarray:
-        return scipy.integrate.trapezoid(pdf * values, z, axis=1)
-
+    length = _length()
     nm = _wavelength.ndarray.value
     energy = _wavelength.to(u.eV, equivalencies=u.spectral()).ndarray.value
 
@@ -72,30 +99,8 @@ def wavelength() -> aastex.Figure:
     for chip, color in _chips.items():
         if not tracks.flat(chip):
             continue
-        w = tracks.widths(chip)
-        sigma = _interpolated(z / D, w.depth.ndarray, w.best.ndarray.to_value(u.um))
-        rms = np.sqrt(average(np.square(sigma)))
-        ax.plot(nm, rms, color=color, label=chip)
+        ax.plot(nm, _width(chip), color=color, label=chip)
 
-    # the median back-surface width of the per-track fits, the model beside
-    # the measurement; CCDs sharing a value alternate dots of their colors
-    width_max = {
-        chip: tracks.summary(chip).width_max[1].to_value(u.um)
-        for chip in _chips
-        if tracks.flat(chip)
-    }
-    for chip, value in width_max.items():
-        shared = [c for c, v in width_max.items() if np.isclose(v, value)]
-        k = shared.index(chip)
-        step = 2
-        ax.axhline(
-            value,
-            color=_chips[chip],
-            linewidth=1,
-            linestyle=(step * k, (1, step * len(shared) - 1)),
-            # beneath the measured curves, which one of them can coincide with
-            zorder=1.5,
-        )
     ax_length = ax.twinx()
     ax_length.plot(nm, length.ndarray.value, color="gray", linestyle=":", linewidth=0.8)
     ax_length.set_yscale("log")
@@ -132,22 +137,23 @@ def wavelength() -> aastex.Figure:
     result.add_caption(aastex.NoEscape(r"""
 The width of the charge cloud a photon leaves in each \CCD, against the
 wavelength of the photon.
-The width is the standard deviation of the cloud.
+The width is the standard deviation of the cloud along one axis.
 A photon is absorbed at a random depth, exponentially distributed with the
 absorption length of silicon (gray dotted, from the tabulated optical constants
-\cite{Palik1985,Henke1993}), and the charge it liberates spreads by the
-width measured at that depth in Figure~\ref{fig:stacked}b, held at the
-value of its first bin up to the back surface.
-The curve is the standard deviation of the cloud that results, which is the
-square root of the squared width averaged over depth, weighted by the
-fraction of photons absorbed at each depth; photons that pass through the
-\thickness\ $\mu$m of silicon are not counted.
-Between 30 and 350 nm every photon is absorbed within 10 nm of the back
-surface, and the cloud has the width of the first depth bin of
-Figure~\ref{fig:stacked}b.
-This lies below the median $\sigma_\text{max}$ of the per-track fits in
-Table~\ref{tab:tracks} (dotted in the color of each \CCD), as the points of
-Figure~\ref{fig:stacked}b lie below the fits near the back surface.
+\cite{Palik1985,Henke1993}), and the charge it liberates spreads with the
+variance of Equation~\ref{eq:width} at that depth, averaged over the
+per-track fits of the slab model on each \CCD.
+The curve is the square root of that variance averaged over depth,
+weighted by the fraction of photons absorbed at each depth; photons that
+pass through the \thickness\ $\mu$m of silicon are not counted.
+The fits rather than the model-free widths of Figure~\ref{fig:stacked}b
+give it, since the width a single Gaussian finds in each depth bin falls
+short of the standard deviation of a cloud with exponential tails.
+Across the ultraviolet, from \ultravioletLow\ to \ultravioletHigh\ nm, the
+absorption length is at most \ultravioletLength\ $\mu$m, a small part of the
+field-free layer, so the width is within \ultravioletShortfall\% of that of
+the charge created at the back surface, the square root of
+$\sigma_\text{max}^2 + \sigma_d^2$ averaged over the fits.
 In the visible and in the soft X-rays the photons penetrate to the
 depletion region and the cloud narrows.
 Near the band gap silicon is nearly transparent, and the few photons
