@@ -71,6 +71,17 @@ O.~Adriani, G.~C. Barbarino, G.~A. Bazilevskaya, {\em et~al.}, ``Trapped proton
   fluxes at low {Earth} orbits measured by the {PAMELA} experiment,'' {\em The
   Astrophysical Journal Letters} {\bf 799}(1), L4  (2015).
 
+\bibitem{Hopkinson1987}
+G.~R. {Hopkinson}, ``{Analytic modeling of charge diffusion in
+  charge-coupled-device imagers},'' {\em Optical Engineering} {\bf 26}, 766
+  (1987).
+
+\bibitem{Holland2003}
+S.~E. {Holland}, D.~E. {Groom}, N.~P. {Palaio}, R.~J. {Stover}, and M.~{Wei},
+  ``{Fully Depleted, Back-Illuminated Charge-Coupled Devices Fabricated on
+  High-Resistivity Silicon},'' {\em IEEE Transactions on Electron Devices} {\bf
+  50}, 225  (2003).
+
 \bibitem{optika}
 R.~T. {Smart}, J.~D. {Parker}, and C.~C. {Kankelborg}, ``{optika}.''
   \url{https://doi.org/10.5281/zenodo.23074621}  (2026).
