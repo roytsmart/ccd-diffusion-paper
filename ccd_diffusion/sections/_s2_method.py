@@ -76,9 +76,10 @@ crosses only if $t < t_c$, where $t_c = z_f / D$ is the fractional
 thickness of the layer.
 Charge created there diffuses until it reaches the edge of the depletion
 region, which collects it, while the back surface reflects it.
-This is the model of Pavlov and Nousek \cite{Pavlov1999} with no
-recombination, either in the layer or at the back surface, and in that
-limit the profile of the cloud along one axis has a closed form.
+This is the model of Hopkinson \cite{Hopkinson1987}, and that of Pavlov
+and Nousek \cite{Pavlov1999} with no recombination, either in the layer or
+at the back surface, and in that limit the profile of the cloud along one
+axis has a closed form.
 In a layer $z_f$ thick, the fraction of the charge created a fraction
 $t / t_c$ of the way across it that arrives at an offset less than $y$
 along one axis is
@@ -94,6 +95,9 @@ The cloud is not a Gaussian: it falls off exponentially, as
 $e^{-\pi |y| / 2 z_f}$, and near the depletion region, where most of the
 charge is collected at once but some wanders back toward the back surface
 first, it has a narrow core and broad wings.
+At the back surface it is the hyperbolic secant, whose Fourier transform,
+$1 / \cosh (k z_f)$ at wavenumber $k$, is the field-free modulation
+transfer function of a back-illuminated \CCD\ \cite{Holland2003}.
 Equation~\ref{eq:slab} ties the width of the cloud at the back surface to
 the thickness of the layer, $\sigma_\text{max} = z_f = t_c D$.
 We leave $\sigma_\text{max}$ free instead, replacing $z_f$ by it in
